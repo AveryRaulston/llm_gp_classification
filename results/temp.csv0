@@ -1,0 +1,98 @@
+```python
+import numpy as np
+
+def helper_features_mapping():
+    """
+    Maps features to their respective class labels.
+    
+    Returns:
+        dict: A dictionary mapping feature names to their class labels.
+    """
+    features = {
+        "checking_status": "0",
+        "duration": "1",
+        "credit_history": "0",
+        "purpose": "2",
+        "credit_amount": "3",
+        "savings_status": "4",
+        "employment": "5",
+        "installment_commitment": "6",
+        "personal_status": "7",
+        "other_parties": "8",
+        "residence_since": "9",
+        "property_magnitude": "10",
+        "age": "11",
+        "other_payment_plans": "12",
+        "housing": "13",
+        "existing_credits": "14",
+        "job": "15",
+        "num_dependents": "16",
+        "own_telephone": "17",
+        "foreign_worker": "18"
+    }
+    return features
+
+def helper_class_mapping():
+    """
+    Maps feature types to their corresponding class labels.
+    
+    Returns:
+        dict: A dictionary mapping feature types to their class labels.
+    """
+    class_mapping = {
+        "nominal": "0",
+        "continuous": "1",
+        "ordinal": "2",
+        "nominal": "3",
+        "continuous": "4",
+        "nominal": "5",
+        "continuous": "6",
+        "nominal": "7",
+        "continuous": "8",
+        "nominal": "9",
+        "continuous": "10",
+        "nominal": "11",
+        "continuous": "12",
+        "nominal": "13",
+        "continuous": "14",
+        "nominal": "15",
+        "continuous": "16",
+        "nominal": "17",
+        "continuous": "18"
+    }
+    return class_mapping
+
+def main(x):
+    """
+    Classifies a data record based on the provided features.
+    
+    Parameters:
+        x (dict): A dictionary containing the features of the record.
+    
+    Returns:
+        str: The predicted class label for the record.
+    """
+    features = x.copy()
+    class_labels = helper_class_mapping()
+    
+    # Check each feature's type and value to determine the class
+    for feature_name, feature_value in features.items():
+        if isinstance(feature_value, str):
+            if feature_value == "no checking":
+                features[feature_name] = class_labels["checking_status"]
+        elif isinstance(feature_value, float):
+            # Apply linear regression logic here (example)
+            if 4.0 <= feature_value <= 72.0:
+                features[feature_name] = class_labels["duration"]
+            else:
+                features[feature_name] = class_labels["unknown"]
+        elif isinstance(feature_value, int):
+            features[feature_name] = class_labels["employment"]
+        elif isinstance(feature_value, bool):
+            features[feature_name] = class_labels["unknown"]
+        elif isinstance(feature_value, list):
+            # Example logic; replace with actual classification logic
+            pass
+    
+    return class_labels["unknown"] if all(0) else class_labels["0"]
+```

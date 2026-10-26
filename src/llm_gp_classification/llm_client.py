@@ -93,7 +93,6 @@ class LLMClient:
             "prompt_tokens": resp.usage.prompt_tokens if resp.usage else None,
             "completion_tokens": resp.usage.completion_tokens if resp.usage else None,
         }
-        self._log(record)
         return record
 
     async def chat_many(self, batch: list[list[dict]], **kwargs) -> list[list[dict] | Exception]:
@@ -105,11 +104,12 @@ class LLMClient:
         tasks = [self.chat(messages, **kwargs) for messages in batch]
         return await asyncio.gather(*tasks, return_exceptions=True)
 
-    def _log(self, records: list[dict]) -> None:
-        # Append-only JSONL: one line per completion. This is your replay log.
-        with self.log_path.open("a") as f:
-            for r in records:
-                f.write(json.dumps(r) + "\n")
+
+    def build_message(self, system_prompt: str, user_prompt: str) -> list[dict]:
+        return [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
 
 
 def extract_code(text: str) -> str | None:
@@ -128,7 +128,7 @@ def extract_code(text: str) -> str | None:
 async def _smoke_test() -> None:
     llm = LLMClient()
     print("model:", await llm.model_name())
-    [rec] = await llm.chat(
+    rec = await llm.chat(
         [{"role": "user", "content": "Write a Python function add(a, b). Reply with one code block."}],
         tag="smoke",
     )

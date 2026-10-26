@@ -1,0 +1,68 @@
+```python
+import sys
+
+def get_class_label(feature, value):
+    """
+    Returns the predicted class label based on the given feature and its value.
+    
+    Parameters:
+    - feature (str): The name of the feature to analyze.
+    - value (any): The value corresponding to this feature.
+    
+    Returns:
+    - str: The predicted class label (either '0' or '1').
+    """
+    if feature == "checking_status":
+        return "0" if value == "<0" else "1"
+    elif feature == "duration":
+        return "0" if value < 4.0 else "1"
+    elif feature == "credit_history":
+        return "0" if value == "no credits/all paid" else "1"
+    elif feature == "purpose":
+        return "0" if value == "new car" else "1"
+    elif feature == "credit_amount":
+        return "0" if value < 250.0 else "1"
+    elif feature == "savings_status":
+        return "0" if value == "<100" else "1"
+    elif feature == "employment":
+        return "0" if value < "unemployed" else "1"
+    elif feature == "personal_status":
+        return "0" if value == "male div/sep" else "1"
+    elif feature == "other_parties":
+        return "0" if value == "none" else "1"
+    elif feature == "residence_since":
+        return "0" if value < 1 else "1"
+    elif feature == "property_magnitude":
+        return "0" if value < "car" else "1"
+    elif feature == "age":
+        return "0" if value < 19.0 else "1"
+    elif feature == "other_payment_plans":
+        return "0" if value == "bank" else "1"
+    elif feature == "housing":
+        return "0" if value == "rent" else "1"
+    elif feature == "existing_credits":
+        return "0" if value < 4 else "1"
+    elif feature == "job":
+        return "0" if value < "unemp/unskilled non res" else "1"
+    elif feature == "num_dependents":
+        return "0" if value < 1 else "1"
+    elif feature == "own_telephone":
+        return "0" if value == "none" else "1"
+    elif feature == "foreign_worker":
+        return "0" if value == "yes" else "1"
+    else:
+        raise ValueError(f"Feature '{feature}' not found in available features.")
+        
+def main(x):
+    """
+    Classifies a data record based on the provided features and returns the predicted class label.
+    
+    Parameters:
+    - x (dict): A dictionary mapping each feature name to its value.
+    
+    Returns:
+    - str: The predicted class label ('0' or '1').
+    """
+    prediction = get_class_label("checking_status", x["checking_status"])
+    return prediction
+```

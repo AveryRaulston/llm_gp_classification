@@ -1,0 +1,26 @@
+Class labels: 0, 1
+
+Features:
+- checking_status: nominal (str), one of {"<0", "0<=X<200", ">=200", "no checking"}
+- duration: continuous (float), range [4.0, 72.0]
+- credit_history: nominal (str), one of {"no credits/all paid", "all paid", "existing paid", "delayed previously", "critical/other existing credit"}
+- purpose: nominal (str), one of {"new car", "used car", "furniture/equipment", "radio/tv", "domestic appliance", "repairs", "education", "retraining", "business", "other"}
+- credit_amount: continuous (float), range [250.0, 18424.0]
+- savings_status: nominal (str), one of {"<100", "100<=X<500", "500<=X<1000", ">=1000", "no known savings"}
+- employment: ordinal (str), ordered "unemployed" < "<1" < "1<=X<4" < "4<=X<7" < ">=7"
+- installment_commitment: ordinal (int), ordered 1 < 2 < 3 < 4
+- personal_status: nominal (str), one of {"male div/sep", "female div/dep/mar", "male single", "male mar/wid"}
+- other_parties: nominal (str), one of {"none", "co applicant", "guarantor"}
+- residence_since: ordinal (int), ordered 1 < 2 < 3 < 4
+- property_magnitude: ordinal (str), ordered "no known property" < "car" < "life insurance" < "real estate"
+- age: continuous (float), range [19.0, 75.0]
+- other_payment_plans: nominal (str), one of {"bank", "stores", "none"}
+- housing: nominal (str), one of {"rent", "own", "for free"}
+- existing_credits: ordinal (int), ordered 1 < 2 < 3 < 4
+- job: ordinal (str), ordered "unemp/unskilled non res" < "unskilled resident" < "skilled" < "high qualif/self emp/mgmt"
+- num_dependents: ordinal (int), ordered 1 < 2
+- own_telephone: nominal (str), one of {"none", "yes"}
+- foreign_worker: nominal (str), one of {"yes", "no"}
+
+Write the program.
+{optional_diversity_hints}

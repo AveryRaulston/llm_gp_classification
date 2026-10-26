@@ -1,0 +1,55 @@
+```python
+import numpy as np
+
+def feature_to_label(feature, label_map):
+    """Converts a feature to its corresponding class label based on the given mapping."""
+    if feature in label_map:
+        return label_map[feature]
+    else:
+        return None  # Not found, returns None or default value as per task
+
+def main(x):
+    """
+    Classifies a data record into one of the two possible class labels (0 or 1).
+    
+    Parameters:
+    x (dict): A dictionary containing the features of the data record.
+    
+    Returns:
+    str: The predicted class label ('0' or '1').
+    """
+    class_labels = ["0", "1"]
+    
+    # Map each feature to its corresponding class label
+    mapping = {
+        "checking_status": "<0",
+        "duration": ">=200",
+        "credit_history": "all paid",
+        "purpose": "repairs",
+        "credit_amount": ">=1000",
+        "savings_status": ">=1000",
+        "employment": "high qualif/self emp/mgmt",
+        "personal_status": "male div/sep",
+        "other_parties": "none",
+        "residence_since": "4<=X<7",
+        "property_magnitude": "car",
+        "age": ">=75.0",
+        "other_payment_plans": "bank",
+        "housing": "own",
+        "existing_credits": "critical/other existing credit",
+        "job": "unskilled resident",
+        "num_dependents": "1 < 2",
+        "own_telephone": "yes",
+        "foreign_worker": "yes"
+    }
+    
+    # Extract values from the input dict and map them to their corresponding classes
+    class_values = []
+    for key, value in x.items():
+        class_values.append(mapping.get(key, None))
+    
+    # Determine which class is more likely
+    most_common_class = class_values.count('0') if '0' in class_values else '1'
+    
+    return class_labels[most_common_class]
+```

@@ -1,0 +1,76 @@
+```python
+import sys
+
+def feature_to_class(feature, class_labels):
+    """
+    Maps a feature to its corresponding class label based on the given list.
+    
+    Parameters:
+    - feature: The feature name (str)
+    - class_labels: A list of class labels (str) in order
+    
+    Returns:
+    - The predicted class label for the feature
+    """
+    if feature == "checking_status":
+        return class_labels[0]
+    elif feature == "duration":
+        return class_labels[1]
+    elif feature == "credit_history":
+        return class_labels[2]
+    elif feature == "purpose":
+        return class_labels[3]
+    elif feature == "credit_amount":
+        return class_labels[4]
+    elif feature == "savings_status":
+        return class_labels[5]
+    elif feature == "employment":
+        return class_labels[6]
+    elif feature == "installment_commitment":
+        return class_labels[7]
+    elif feature == "personal_status":
+        return class_labels[8]
+    elif feature == "other_parties":
+        return class_labels[9]
+    elif feature == "residence_since":
+        return class_labels[10]
+    elif feature == "property_magnitude":
+        return class_labels[11]
+    elif feature == "age":
+        return class_labels[12]
+    elif feature == "other_payment_plans":
+        return class_labels[13]
+    elif feature == "housing":
+        return class_labels[14]
+    elif feature == "existing_credits":
+        return class_labels[15]
+    elif feature == "job":
+        return class_labels[16]
+    elif feature == "num_dependents":
+        return class_labels[17]
+    elif feature == "own_telephone":
+        return class_labels[18]
+    elif feature == "foreign_worker":
+        return class_labels[19]
+    else:
+        raise ValueError("Unknown feature")
+
+def main(x):
+    """
+    Classifies a data record into one of the two possible class labels.
+    
+    Parameters:
+    - x: A dictionary mapping feature names to their values
+    
+    Returns:
+    - One of the class labels (0 or 1)
+    """
+    features = list(x.keys())
+    class_labels = ["0", "1"]
+    
+    # Map each feature to its corresponding class label
+    mapped_features = [feature_to_class(feature, class_labels) for feature in features]
+    
+    # Return the predicted class label
+    return mapped_features[0] if mapped_features[0] == "0" else "1"
+```
