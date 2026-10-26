@@ -1,14 +1,3 @@
-"""Thin async client for a local vLLM server (OpenAI-compatible API).
-
-Install in your GP project's environment (NOT the vLLM one):
-    uv pip install openai
-
-Quick check that the server answers:
-    python llm_client.py
-"""
-
-from __future__ import annotations
-
 import ast
 import asyncio
 import json
@@ -18,7 +7,7 @@ from pathlib import Path
 
 from openai import AsyncOpenAI
 
-BASE_URL = "http://127.0.0.1:8000/v1"
+BASE_URL = "http://192.168.68.61:8000/v1"
 API_KEY = "EMPTY"  # vLLM ignores it unless the server was started with --api-key
 
 # Sampling presets from the Qwen3-8B-AWQ model card. top_k and min_p are not
@@ -64,51 +53,48 @@ class LLMClient:
         return kwargs
 
     async def chat(self, messages: list[dict], *, thinking: bool = False,
-                   max_tokens: int = 2048, n: int = 1, seed: int | None = None,
-                   tag: str | None = None, **overrides) -> list[dict]:
-        """One request -> n completions. Returns one record per completion.
-
-        n > 1 asks for several samples of the same prompt; the server processes
-        the shared prompt once, so this is cheaper than n separate requests.
-        """
+                   max_tokens: int = 2048, seed: int | None = None,
+                   tag: str | None = None, **overrides) -> dict:
+        """Send one conversation; return one completion as a record (a dict)."""
         model = await self.model_name()
-        kwargs = self._request_kwargs(thinking, {**overrides, "max_tokens": max_tokens, "n": n})
+        # n is pinned to 1 (even if passed in overrides): one request, one completion,
+        # so the token counts and timing in the record belong to that completion alone.
+        kwargs = self._request_kwargs(thinking, {**overrides, "max_tokens": max_tokens, "n": 1})
         if seed is not None:
             kwargs["seed"] = seed
-
+ 
         async with self.sem:
             t0 = time.time()
             resp = await self.client.chat.completions.create(model=model, messages=messages, **kwargs)
             elapsed = time.time() - t0
-
-        records = []
-        for choice in resp.choices:
-            text = choice.message.content or ""
-            # With --reasoning-parser, thinking arrives in `reasoning`; without it,
-            # it arrives inline as <think>...</think>. Handle both.
-            reasoning = getattr(choice.message, "reasoning", None)
-            if reasoning is None:
-                m = _THINK_RE.search(text)
-                if m:
-                    reasoning = m.group(1).strip()
-                    text = _THINK_RE.sub("", text).strip()
-            records.append({
-                "tag": tag,
-                "time": t0,
-                "elapsed_s": round(elapsed, 3),
-                "model": model,
-                "messages": messages,
-                "params": {k: v for k, v in kwargs.items() if k != "extra_body"} | kwargs["extra_body"],
-                "index": choice.index,
-                "text": text,
-                "reasoning": reasoning,
-                # "length" means max_tokens cut the answer off.
-                "finish_reason": choice.finish_reason,
-                "prompt_tokens": resp.usage.prompt_tokens if resp.usage else None,
-                "completion_tokens": resp.usage.completion_tokens if resp.usage else None,
-            })
-        self._log(records)
-        return records
+ 
+        choice = resp.choices[0]
+        text = choice.message.content or ""
+        # With --reasoning-parser, thinking arrives in `reasoning`; without it,
+        # it arrives inline as <think>...</think>. Handle both.
+        reasoning = getattr(choice.message, "reasoning", None)
+        if reasoning is None:
+            m = _THINK_RE.search(text)
+            if m:
+                reasoning = m.group(1).strip()
+                text = _THINK_RE.sub("", text).strip()
+ 
+        record = {
+            "tag": tag,
+            "time": t0,
+            "elapsed_s": round(elapsed, 3),
+            "model": model,
+            "messages": messages,
+            "params": {k: v for k, v in kwargs.items() if k != "extra_body"} | kwargs["extra_body"],
+            "text": text,
+            "reasoning": reasoning,
+            # "length" means max_tokens cut the answer off.
+            "finish_reason": choice.finish_reason,
+            "prompt_tokens": resp.usage.prompt_tokens if resp.usage else None,
+            "completion_tokens": resp.usage.completion_tokens if resp.usage else None,
+        }
+        self._log(record)
+        return record
 
     async def chat_many(self, batch: list[list[dict]], **kwargs) -> list[list[dict] | Exception]:
         """Send many conversations at once. Order matches `batch`.
