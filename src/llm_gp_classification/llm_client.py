@@ -122,7 +122,7 @@ def extract_code(text: str) -> str | None:
         ast.parse(code)  # syntax check only; nothing is executed
     except SyntaxError:
         return None
-    return code
+    return code 
 
 
 async def _smoke_test() -> None:
