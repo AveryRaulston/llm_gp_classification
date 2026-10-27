@@ -4,13 +4,14 @@ from sklearn.metrics import f1_score
 
 import asyncio
 import sys
+import random
 from typing import TypedDict
 
 DATA_FILE = sys.argv[1]
 RESULT_FILE = sys.argv[2]
 INITIALIZATION_SYSTEM_PROMPT_FILE = sys.argv[3]
 INITIALIZATION_USER_PROMPT_FILE = sys.argv[4]
-POPULATION_SIZE = 10
+POPULATION_SIZE = 100
 
 class Individual(TypedDict):
     genome: str
@@ -56,6 +57,15 @@ def evaluate_population(pop: Population, X: pd.DataFrame, Y: pd.Series) -> None:
 def rank_group(population: Population) -> None:
     population.sort(key=lambda ind: ind["fitness"], reverse=False)
 
+# Purpose: Selects parents for the next generation
+# PreConditions: pop must be sorted by fitness
+# Note: Currently uses basic rank-based selection, which isn't optimal. TODO: change this later
+#       Also currently puts parents in order for crossover. This may change in the future
+def parent_selection(pop: Population) -> Population:
+    parents = pop[len(pop) - int(POPULATION_SIZE * 0.8) : ]
+    random.shuffle(parents)
+    return parents
+
 def main():
     # read data
     data = pd.read_csv(DATA_FILE)
@@ -75,6 +85,7 @@ def main():
     population = initialize_population(client, init_system_prompt, init_user_prompt)
     evaluate_population(population, X, Y)  #type: ignore
     rank_group(population)
+    parents = parent_selection(population)
 
     for i in range(len(population)):
         name = 'results/' + str(i) + '.py'
