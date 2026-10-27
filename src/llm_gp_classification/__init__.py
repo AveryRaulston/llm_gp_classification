@@ -18,7 +18,8 @@ class Individual(TypedDict):
 
 Population = list[Individual]
 
-def initialize_individual(genome: str, fitness: int) -> Individual:
+# Purpose: initialises a single individual, defaults to a fitness of 0
+def initialize_individual(genome: str, fitness: int = 0) -> Individual:
     return {"genome": genome, "fitness": fitness}
 
 def initialize_population(client: LLMClient, system_prompt: str, user_prompt: str) -> Population:
@@ -27,23 +28,31 @@ def initialize_population(client: LLMClient, system_prompt: str, user_prompt: st
 
     # init population
     responses = asyncio.run(client.chat_many(init_messages))
-    genomes = [extract_code(response['text']) for response in responses]
-    population = [initialize_individual(genome, 0) for genome in genomes]
+    genomes = [extract_code(response['text']) for response in responses] #type: ignore
+    population = [initialize_individual(genome, 0) for genome in genomes] #type: ignore
     return population
 
+# Purpose: Evaluates an individual.
+# Note:    Modifies individual, does not return a new one
 def evaluate_individual(individual: Individual, X: pd.DataFrame, Y: pd.Series) -> None:
     namespace = {}
     exec(compile(individual['genome'], '<individual>', 'exec'), namespace)  # defines functions; calls nothing yet
     f = namespace['main']
-    predictions = pd.Series([f(d) for d in X.to_dict('records')], index=X.index)
-    fitness = f1_score(Y, predictions)
+    predictions = [f(d) for d in X.to_dict('records')]
+    fitness = f1_score(Y, predictions, average='macro')
     individual['fitness'] = fitness
 
-
+# Purpose: Evaluates a population.
+# Note:    Modifies pop in place
 def evaluate_population(pop: Population, X: pd.DataFrame, Y: pd.Series) -> None:
     for i in pop:
-        evaluate_individual(i, X, Y)
+        try:
+            evaluate_individual(i, X, Y)
+        except:
+            i['fitness'] = 0
 
+# Purpose: Sorts a population by fitness
+# Note:    Modifies population in place
 def rank_group(population: Population) -> None:
     population.sort(key=lambda ind: ind["fitness"], reverse=False)
 
@@ -54,7 +63,7 @@ def main():
     # TODO: fix this!!! make a train/test k-fold whatever
     # this is for testing only
     X = data.drop(['class'], axis=1)
-    Y = data['class'].replace('bad', 0).replace('good', 1)
+    Y = data['class'].map({'bad': 0, 'good': 1}).astype(int) #type: ignore
 
     client = LLMClient()
     with open(INITIALIZATION_SYSTEM_PROMPT_FILE, 'r') as f:
@@ -64,7 +73,7 @@ def main():
         init_user_prompt = f.read()
     
     population = initialize_population(client, init_system_prompt, init_user_prompt)
-    evaluate_population(population, X, Y) #type: ignore
+    evaluate_population(population, X, Y)  #type: ignore
     rank_group(population)
 
     for i in range(len(population)):
