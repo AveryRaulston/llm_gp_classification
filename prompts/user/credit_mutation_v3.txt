@@ -1,0 +1,79 @@
+# User prompt for directed mutation. Placeholders use string.Template syntax ($name).
+# No string ends with a newline; join the user-prompt sections with a blank line ("\n\n").
+# make_prompt fills: $program, $macro_f1, $class_0_f1, $class_1_f1, $mutation_instruction.
+# The model chooses which helper to change; no names are filled in, and nothing is
+# checked before evaluation (a program that fails to run gets fitness 0).
+
+# ---------------------------------------------------------------------------
+# User-prompt sections, in the order they should be joined.
+# ---------------------------------------------------------------------------
+
+[task]
+text = '''
+Task:
+Class labels: 0, 1
+
+Features:
+- checking_status: nominal (str), one of {"<0", "0<=X<200", ">=200", "no checking"}
+- duration: continuous (float), range [4.0, 72.0]
+- credit_history: nominal (str), one of {"no credits/all paid", "all paid", "existing paid", "delayed previously", "critical/other existing credit"}
+- purpose: nominal (str), one of {"new car", "used car", "furniture/equipment", "radio/tv", "domestic appliance", "repairs", "education", "retraining", "business", "other"}
+- credit_amount: continuous (float), range [250.0, 18424.0]
+- savings_status: nominal (str), one of {"<100", "100<=X<500", "500<=X<1000", ">=1000", "no known savings"}
+- employment: ordinal (str), ordered "unemployed" < "<1" < "1<=X<4" < "4<=X<7" < ">=7"
+- installment_commitment: ordinal (int), ordered 1 < 2 < 3 < 4
+- personal_status: nominal (str), one of {"male div/sep", "female div/dep/mar", "male single", "male mar/wid"}
+- other_parties: nominal (str), one of {"none", "co applicant", "guarantor"}
+- residence_since: ordinal (int), ordered 1 < 2 < 3 < 4
+- property_magnitude: ordinal (str), ordered "no known property" < "car" < "life insurance" < "real estate"
+- age: continuous (float), range [19.0, 75.0]
+- other_payment_plans: nominal (str), one of {"bank", "stores", "none"}
+- housing: nominal (str), one of {"rent", "own", "for free"}
+- existing_credits: ordinal (int), ordered 1 < 2 < 3 < 4
+- job: ordinal (str), ordered "unemp/unskilled non res" < "unskilled resident" < "skilled" < "high qualif/self emp/mgmt"
+- num_dependents: ordinal (int), ordered 1 < 2
+- own_telephone: nominal (str), one of {"none", "yes"}
+- foreign_worker: nominal (str), one of {"yes", "no"}'''
+
+[parent_program]
+text = '''
+Parent program:
+```python
+$program
+```'''
+
+[parent_performance]
+text = '''Parent performance on the training data:
+- macro F1: $macro_f1
+- class 0 F1: $class_0_f1
+- class 1 F1: $class_1_f1'''
+
+[mutation]
+text = '''Mutation: $mutation_instruction'''
+
+[final_line]
+text = '''Return the complete mutated program. Check that main calls every helper the program defines.'''
+
+# ---------------------------------------------------------------------------
+# Mutation operators. Each instruction fills $mutation_instruction.
+# Every instruction says what happens to main and to any old helper, because
+# the model otherwise tends to add a helper without wiring it into main.
+# ---------------------------------------------------------------------------
+
+[operators.tweak_constants]
+instruction = '''Change one or more numeric constants (thresholds, weights, or offsets). Do not add, remove, or rename any function, and do not change which features the program uses.'''
+
+[operators.modify_helper]
+instruction = '''Choose one helper and change how it computes its value. Keep main calling it. If its name no longer describes the value, rename it and update the call in main.'''
+
+[operators.replace_helper]
+instruction = '''Choose one helper, delete it, and write one new helper in its place that computes a different derived feature. In main, replace every call to the deleted helper with a call to the new helper, and adjust main's thresholds or rules to fit the new value.'''
+
+[operators.add_helper]
+instruction = '''Write one new helper that computes a derived feature the program does not compute yet, and change main so the new helper's output affects the decision. Keep every existing helper.'''
+
+[operators.remove_helper]
+instruction = '''Choose the helper that matters least to main's decision. Delete it and every call to it, and change main so it decides the class without it.'''
+
+[operators.modify_main]
+instruction = '''Change how main combines the helper outputs and original features into a decision. Do not add, remove, or change any helper, and keep calling every helper.'''

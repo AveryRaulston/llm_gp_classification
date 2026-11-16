@@ -13,8 +13,9 @@ API_KEY = "EMPTY"  # vLLM ignores it unless the server was started with --api-ke
 # Sampling presets from the Qwen3-8B-AWQ model card. top_k and min_p are not
 # standard OpenAI parameters, so they travel in extra_body (see _request_kwargs).
 # presence_penalty=1.5 is the card's advice for quantized models.
-NON_THINKING = dict(temperature=0.7, top_p=0.8, top_k=20, min_p=0.0, presence_penalty=1.5)
-THINKING = dict(temperature=0.6, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=1.5)
+# https://huggingface.co/Qwen/Qwen3-0.6B gives thinking and non-thinking mode parameters
+NON_THINKING = dict(temperature=0.7, top_p=0.8, top_k=20, min_p=0.0, presence_penalty=1.0)
+THINKING = dict(temperature=0.6, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=1.0)
 
 _OPENAI_PARAMS = {"temperature", "top_p", "presence_penalty", "frequency_penalty",
                   "max_tokens", "n", "seed", "stop"}
@@ -52,7 +53,7 @@ class LLMClient:
         kwargs["extra_body"] = extra
         return kwargs
 
-    async def chat(self, messages: list[dict], *, thinking: bool = False,
+    async def chat(self, messages: list[dict], *, thinking: bool = True,
                    max_tokens: int = 2048, seed: int | None = None,
                    tag: str | None = None, **overrides) -> dict:
         """Send one conversation; return one completion as a record (a dict)."""
@@ -112,16 +113,16 @@ class LLMClient:
         ]
 
 
-def extract_code(text: str) -> str | None:
+def extract_code(text: str) -> str:
     """Pull the last fenced Python block out of a reply; None if absent or invalid."""
     blocks = _CODE_RE.findall(text)
     if not blocks:
-        return None
+        return ""
     code = blocks[-1].strip()
     try:
         ast.parse(code)  # syntax check only; nothing is executed
     except SyntaxError:
-        return None
+        return ""
     return code 
 
 
