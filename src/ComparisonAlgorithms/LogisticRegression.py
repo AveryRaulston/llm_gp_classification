@@ -47,7 +47,7 @@ COLUMN_TRANSFORMERS = {
         ],
         verbose_feature_names_out=False,
     ),
-    "german_credit.csv": ColumnTransformer(
+    "dataset_31_credit-g.csv": ColumnTransformer(
         [
             (
                 "scale",
@@ -175,7 +175,7 @@ COLUMN_TRANSFORMERS = {
         ],
         verbose_feature_names_out=False,
     ),
-    "ilpd.csv": ColumnTransformer(
+    "liver.csv": ColumnTransformer(
         [
             (
                 "scale",

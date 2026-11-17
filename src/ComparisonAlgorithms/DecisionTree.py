@@ -44,7 +44,7 @@ COLUMN_TRANSFORMERS = {
             ],
             verbose_feature_names_out=False,
         ),
-        'german_credit.csv': ColumnTransformer(
+        'dataset_31_credit-g.csv': ColumnTransformer(
             [
                 ("numeric", "passthrough", [
                     "duration",
@@ -79,7 +79,7 @@ COLUMN_TRANSFORMERS = {
             ],
             verbose_feature_names_out=False,
         ),
-        'diabetes.csv': ColumnTransformer(
+        'dataset_37_diabetes.csv': ColumnTransformer(
             [
                 ("numeric", "passthrough", [
                     "preg",
@@ -94,7 +94,7 @@ COLUMN_TRANSFORMERS = {
             ],
             verbose_feature_names_out=False,
         ),
-        'heart.csv': ColumnTransformer(
+        'dataset_53_heart-statlog.csv': ColumnTransformer(
             [
                 ("numeric", "passthrough", [
                     "age",
@@ -120,7 +120,7 @@ COLUMN_TRANSFORMERS = {
             ],
             verbose_feature_names_out=False,
         ),
-        'ilpd.csv': ColumnTransformer(
+        'liver.csv': ColumnTransformer(
             [
                 ("numeric", "passthrough", [
                     "V1",
