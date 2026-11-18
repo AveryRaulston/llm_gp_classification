@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "deap>=1.4.4",
     "numpy>=2.5.4",
     "openai>=3.35.1",
     "pandas>=3.0.6",
+    "pyshgp>=0.1.8",
     "scikit-learn>=1.9.1",
     "tabmemcheck>=0.1.6",
 ]
