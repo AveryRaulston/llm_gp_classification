@@ -33,6 +33,16 @@
 #           The full reasoning is in the "Parallelism" comment in main()
 #        The instruction set is pyshgp's core instructions for STACKS without the
 #           print instructions (see build_instruction_set)
+#        Costs: for every fit, its wall time, the number of generations it ran (fewer
+#           than MAX_GENERATIONS if a program got every training case right) and the
+#           number of programs it evaluated: POPULATION_SIZE per generation plus one per
+#           simplification step. The results file gets a summary over the cross
+#           validation fits, the final fit's cost, the totals over all fits and the
+#           whole script's wall time. The sum of the fits' wall times is the total
+#           compute time across workers; the whole script's wall time is the time
+#           waited. With N_JOBS fits running at once, fits can slow each other down if
+#           they share CPU cores, so compare wall times from runs made with the same
+#           N_JOBS on the same machine
 #        The results file is written only after every run has finished
 #        This file must not be named pyshgp.py, or it would be imported in place of
 #           the pyshgp package
@@ -55,6 +65,7 @@ from sklearn.model_selection import StratifiedKFold
 from scipy import sparse
 from concurrent.futures import ProcessPoolExecutor
 import multiprocessing
+import time
 import numpy as np
 import pandas as pd
 import sys
@@ -251,10 +262,12 @@ def build_instruction_set() -> InstructionSet:
     return instruction_set
 
 
-def fit_push_estimator(X_train: np.ndarray, y_train: np.ndarray, seed: int) -> PushEstimator:
-    """Fit PushGP on boolean labels. pyshgp draws all of its randomness from numpy's
-    global random generator, so seeding it here, at the start of the fit, makes the
-    fit reproducible no matter which process runs it or what ran before it."""
+def fit_push_estimator(X_train: np.ndarray, y_train: np.ndarray, seed: int):
+    """Fit PushGP on boolean labels and return the estimator and the fit's cost.
+    pyshgp draws all of its randomness from numpy's global random generator, so seeding
+    it here, at the start of the fit, makes the fit reproducible no matter which process
+    runs it or what ran before it."""
+    start = time.perf_counter()
     np.random.seed(seed)
     spawner = GeneSpawner(
         n_inputs=X_train.shape[1],
@@ -271,7 +284,16 @@ def fit_push_estimator(X_train: np.ndarray, y_train: np.ndarray, seed: int) -> P
         verbose=0,
     )
     estimator.fit(X_train, np.array(y_train, dtype=bool, copy=True).reshape(-1, 1))
-    return estimator
+
+    # pyshgp counts the generations it evaluated; each one evaluates the whole
+    #   population, and each simplification step evaluates one program
+    generations = estimator.search.generation
+    cost = {
+        "fit_seconds": time.perf_counter() - start,
+        "generations": generations,
+        "programs_evaluated": POPULATION_SIZE * generations + SIMPLIFICATION_STEPS,
+    }
+    return estimator, cost
 
 
 def predict_booleans(estimator: PushEstimator, X: np.ndarray, fallback: bool):
@@ -290,17 +312,19 @@ def predict_booleans(estimator: PushEstimator, X: np.ndarray, fallback: bool):
 
 def cross_validation_fit(X_train, y_train, X_test, majority, seed):
     """One cross validation fit, run in a worker process."""
-    estimator = fit_push_estimator(X_train, y_train, seed)
-    return predict_booleans(estimator, X_test, majority)
+    estimator, cost = fit_push_estimator(X_train, y_train, seed)
+    predictions, missing = predict_booleans(estimator, X_test, majority)
+    return predictions, missing, cost
 
 
 def final_fit(X_all, y_all, seed):
     """The final fit on all of the data, run in a worker process."""
-    estimator = fit_push_estimator(X_all, y_all, seed)
-    return estimator.solution.program.pretty_str(), estimator.solution.total_error
+    estimator, cost = fit_push_estimator(X_all, y_all, seed)
+    return estimator.solution.program.pretty_str(), estimator.solution.total_error, cost
 
 
 def main() -> None:
+    script_start = time.perf_counter()
     data = pd.read_csv(DATA_FILE)
 
     X = data.drop("labels", axis=1)
@@ -382,13 +406,15 @@ def main() -> None:
 
     # Evaluation: N_RUNS repetitions of the cross validation
     runs = []
+    costs = []
     for run in range(N_RUNS):
         predictions = np.zeros(len(Y), dtype=bool)
         missing = 0
         for fold, (train_index, test_index) in enumerate(folds):
-            fold_predictions, fold_missing = cv_futures[(run, fold)].result()
+            fold_predictions, fold_missing, fold_cost = cv_futures[(run, fold)].result()
             predictions[test_index] = fold_predictions
             missing += fold_missing
+            costs.append(fold_cost)
 
         predicted_labels = np.where(predictions, classes[1], classes[0])
         runs.append({
@@ -407,7 +433,11 @@ def main() -> None:
     classification = classification_report(Y, runs[median_run]["predictions"])
 
     # Interpretability (final model fit on all of the data)
-    program, final_errors = final_future.result()
+    program, final_errors, final_cost = final_future.result()
+
+    # Costs
+    costs = pd.DataFrame(costs)
+    total_costs = pd.concat([costs, pd.DataFrame([final_cost])]).sum()
     features = final_preprocessor.get_feature_names_out()
     inputs = pd.DataFrame({
         "input": [f"input_{i}" for i in range(len(features))],
@@ -455,6 +485,20 @@ def main() -> None:
         f.write("Inputs: ")
         f.write("\n")
         f.write(inputs.to_string(index=False))
+        f.write("\n")
+        f.write(f"Cost Per Cross Validation Fit ({N_JOBS} fits at a time): ")
+        f.write("\n")
+        f.write(costs.describe().to_string())
+        f.write("\n")
+        f.write("Final Fit Cost: ")
+        f.write(str(final_cost))
+        f.write("\n")
+        f.write("Total Cost Over All Fits (cross validation and final): ")
+        f.write("\n")
+        f.write(total_costs.to_string())
+        f.write("\n")
+        f.write("Total Wall Time (whole script, seconds): ")
+        f.write(f"{time.perf_counter() - script_start:.1f}")
     return
 
 

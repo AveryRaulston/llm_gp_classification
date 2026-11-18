@@ -46,6 +46,15 @@
 #           final fit) run in N_JOBS parallel processes, one whole fit per process.
 #           N_JOBS does not change the results, only the run time. The full reasoning
 #           is in the "Parallelism" comment in main()
+#        Costs: for every fit, its wall time, the number of generations it ran (fewer
+#           than MAX_GENERATIONS if a program got every training case right) and the
+#           number of programs it evaluated (POPULATION_SIZE per generation). The
+#           results file gets a summary over the cross validation fits, the final fit's
+#           cost, the totals over all fits and the whole script's wall time. The sum of
+#           the fits' wall times is the total compute time across workers; the whole
+#           script's wall time is the time waited. With N_JOBS fits running at once,
+#           fits can slow each other down if they share CPU cores, so compare wall times
+#           from runs made with the same N_JOBS on the same machine
 #        The results file is written only after every run has finished
 #        This file must not be named deap.py, or it would be imported in place of
 #           the deap package
@@ -63,6 +72,7 @@ from importlib.metadata import version
 import multiprocessing
 import operator
 import random
+import time
 import numpy as np
 import pandas as pd
 import sys
@@ -341,7 +351,9 @@ def fit_tree_gp(X_train: np.ndarray, y_train: np.ndarray, seed: int):
     """Evolve a boolean program with lexicase selection and return the best program
     seen in any generation. DEAP draws all of its randomness from Python's random
     module, as does lexicase_select, so seeding it here, at the start of the fit,
-    makes the fit reproducible no matter which process runs it or what ran before it."""
+    makes the fit reproducible no matter which process runs it or what ran before it.
+    Also returns the fit's cost."""
+    start = time.perf_counter()
     random.seed(seed)
     pset = build_primitive_set(X_train.shape[1])
     depth_limit = gp.staticLimit(key=operator.attrgetter("height"), max_value=MAX_DEPTH)
@@ -390,22 +402,29 @@ def fit_tree_gp(X_train: np.ndarray, y_train: np.ndarray, seed: int):
             children.append(child)
         population = children
 
-    return best_tree, int(best_error), pset
+    # Every generation evaluated the whole population
+    cost = {
+        "fit_seconds": time.perf_counter() - start,
+        "generations": generation,
+        "programs_evaluated": POPULATION_SIZE * generation,
+    }
+    return best_tree, int(best_error), pset, cost
 
 
 def cross_validation_fit(X_train, y_train, X_test, seed):
     """One cross validation fit, run in a worker process."""
-    tree, _, pset = fit_tree_gp(X_train, y_train, seed)
-    return predict_booleans(tree, pset, X_test).copy()
+    tree, _, pset, cost = fit_tree_gp(X_train, y_train, seed)
+    return predict_booleans(tree, pset, X_test).copy(), cost
 
 
 def final_fit(X_all, y_all, seed):
     """The final fit on all of the data, run in a worker process."""
-    tree, training_errors, _ = fit_tree_gp(X_all, y_all, seed)
-    return str(tree), len(tree), tree.height, training_errors
+    tree, training_errors, _, cost = fit_tree_gp(X_all, y_all, seed)
+    return str(tree), len(tree), tree.height, training_errors, cost
 
 
 def main() -> None:
+    script_start = time.perf_counter()
     data = pd.read_csv(DATA_FILE)
 
     X = data.drop("labels", axis=1)
@@ -479,10 +498,13 @@ def main() -> None:
 
     # Evaluation: N_RUNS repetitions of the cross validation
     runs = []
+    costs = []
     for run in range(N_RUNS):
         predictions = np.zeros(len(Y), dtype=bool)
         for fold, (train_index, test_index) in enumerate(folds):
-            predictions[test_index] = cv_futures[(run, fold)].result()
+            fold_predictions, fold_cost = cv_futures[(run, fold)].result()
+            predictions[test_index] = fold_predictions
+            costs.append(fold_cost)
 
         predicted_labels = np.where(predictions, classes[1], classes[0])
         runs.append({
@@ -500,7 +522,11 @@ def main() -> None:
     classification = classification_report(Y, runs[median_run]["predictions"])
 
     # Interpretability (final model fit on all of the data)
-    program, size, depth, final_errors = final_future.result()
+    program, size, depth, final_errors, final_cost = final_future.result()
+
+    # Costs
+    costs = pd.DataFrame(costs)
+    total_costs = pd.concat([costs, pd.DataFrame([final_cost])]).sum()
     features = final_preprocessor.get_feature_names_out()
     inputs = pd.DataFrame({
         "input": [f"input_{i}" for i in range(len(features))],
@@ -553,6 +579,20 @@ def main() -> None:
         f.write("Inputs: ")
         f.write("\n")
         f.write(inputs.to_string(index=False))
+        f.write("\n")
+        f.write(f"Cost Per Cross Validation Fit ({N_JOBS} fits at a time): ")
+        f.write("\n")
+        f.write(costs.describe().to_string())
+        f.write("\n")
+        f.write("Final Fit Cost: ")
+        f.write(str(final_cost))
+        f.write("\n")
+        f.write("Total Cost Over All Fits (cross validation and final): ")
+        f.write("\n")
+        f.write(total_costs.to_string())
+        f.write("\n")
+        f.write("Total Wall Time (whole script, seconds): ")
+        f.write(f"{time.perf_counter() - script_start:.1f}")
     return
 
 
