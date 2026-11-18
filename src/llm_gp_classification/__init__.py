@@ -78,6 +78,7 @@ import sys
 import time
 import tomllib
 import random
+import ast
 from string import Template
 from typing import TypedDict
 
@@ -293,8 +294,21 @@ def parent_selection(pop: Population) -> Population:
 # Purpose: mutates a population, returning a new population of mutants
 async def mutate_group(parents: Population, client: LLMClient) -> Population:
     def make_prompt(individual: Individual, mutation_template: dict) -> str:
-        mutation_choice = random.choice(MUTATION_OPTIONS)
-        instruction = mutation_template["operators"][mutation_choice]["instruction"]
+        operators = mutation_template["operators"]
+        helpers = helper_names(individual["genome"])
+        # An operator whose instruction names a helper ($helper) needs the parent
+        # to have at least one; otherwise every operator is available.
+        usable = [
+            op
+            for op in MUTATION_OPTIONS
+            if helpers or "helper" not in Template(operators[op]["instruction"]).get_identifiers()
+        ]
+        mutation_choice = random.choice(usable)
+        # Fill $helper first. substitute ignores the argument when the
+        # instruction doesn't use it.
+        instruction = Template(operators[mutation_choice]["instruction"]).substitute(
+            helper=random.choice(helpers) if helpers else ""
+        )
         parts = [
             mutation_template["task"]["text"],
             mutation_template["parent_program"]["text"],
@@ -311,6 +325,20 @@ async def mutate_group(parents: Population, client: LLMClient) -> Population:
             mutation_instruction=instruction,
         )
         return user_prompt
+
+    # Purpose: names of the helper functions in a genome (top-level functions other
+    #          than main), in the order they're defined. Empty if there is no genome.
+    # Note:    extract_code already rejects code that doesn't parse, so ast.parse
+    #          can't fail on a genome that isn't None.
+    def helper_names(genome: str | None) -> list[str]:
+        if genome is None:
+            return []
+        tree = ast.parse(genome)
+        return [
+            node.name
+            for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name != "main"
+        ]
 
     with open(MUTATION_USER_PROMPT_FILE, "rb") as f:
         mutation_template = tomllib.load(f)
