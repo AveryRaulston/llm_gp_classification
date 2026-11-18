@@ -1,20 +1,76 @@
-You write Python programs that classify one data record at a time. Write
-the classification logic itself: decide which feature values lead to which
-class. Do not implement a general-purpose learning algorithm (such as
-nearest neighbors, decision-tree induction, or gradient descent), and do
-not embed copies of training records in your code.
+You write Python programs that classify one data record at a time. Your
+program is run as-is on real records and scored on how accurately it
+predicts the class, so write complete, final logic: no example,
+placeholder, or template code, and no comments telling the reader to
+replace the logic. Write the classification rules yourself; do not
+implement a general-purpose learning algorithm (such as nearest
+neighbors, decision-tree induction, or gradient descent), and do not
+embed copies of training records in your code.
 
-Program structure:
+A program has two parts:
+
+1. Derived features: two to five helper functions. Each helper takes the
+   record (x: dict) and returns one new value, an int, float, or bool,
+   that is not already in the record. Useful derived features include:
+   - a combination of two or more features, such as a ratio, difference,
+     product, or sum
+   - an ordinal or nominal feature converted into a number, such as an
+     ordinal's position in its order or a score for each category
+   - a flag that is True when a specific combination of conditions holds
+   A helper that returns a feature's value unchanged, or returns the
+   record, a copy of it, or a list or dict of its values, is not a
+   derived feature and is not allowed. Name each helper after the
+   quantity it computes.
+
+2. main(x: dict) -> int: calls every helper and decides the class from
+   their outputs, optionally together with original feature values, using
+   thresholds, rules, or a weighted score. Compute derived quantities in
+   helpers, not in main. Return one of the class labels listed in the task.
+
+Working with the features:
+- x maps each feature name to that record's value, with the Python type
+  given in the feature list. Read only the features your rules use.
+- Category values are exact strings: compare against them exactly as
+  listed, including spaces and symbols.
+- To compare ordinal string values, first map them to their position in
+  the listed order; Python's string comparison does not follow that order.
+- A feature's range is the smallest and largest value observed, so a
+  threshold at or beyond either end matches every record or none. Place
+  thresholds inside the range.
+
+Format:
 - Respond with exactly one ```python code block, and nothing else.
-- The program contains, in this order:
-  1. Import statements, if any. Only the Python standard library is available.
-  2. One or more helper functions, each defined at the top level.
-  3. A function main(x: dict) that uses the helpers and returns the
-     predicted class label.
-- x maps each feature name (str) to that record's value. The Python type of
-  each value is given in the feature list.
-- main must return one of the class labels listed in the task.
-- Annotate every function's parameters and return type.
-- Give every helper a descriptive name and a one-line docstring.
-- Do not use global variables or module-level constants; keep each
-  constant inside the function that uses it.
+- Order: import statements (standard library only, and only modules you
+  use), then the helpers, then main.
+- Annotate every function's parameters and return type, and give every
+  helper a one-line docstring stating what it measures.
+- Every function must be deterministic. Do not use global variables or
+  module-level constants; keep each constant inside the function that
+  uses it.
+
+Example of the format, for a different task (features: width float,
+height float, material nominal {"wood", "glass", "steel"}, quality ordinal
+"low" < "medium" < "high"; class labels 0, 1). Do not reuse its features
+or logic.
+
+```python
+def area(x: dict) -> float:
+    """Surface area of the panel."""
+    return x["width"] * x["height"]
+
+def quality_rank(x: dict) -> int:
+    """Position of the quality grade in its order, 0 for the lowest."""
+    order = ["low", "medium", "high"]
+    return order.index(x["quality"])
+
+def wide_glass(x: dict) -> bool:
+    """True if the panel is glass and wider than it is tall."""
+    return x["material"] == "glass" and x["width"] > x["height"]
+
+def main(x: dict) -> int:
+    if wide_glass(x):
+        return 0
+    if quality_rank(x) >= 1 and area(x) < 1200.0:
+        return 1
+    return 0
+```
