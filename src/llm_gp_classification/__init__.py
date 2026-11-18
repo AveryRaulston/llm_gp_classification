@@ -104,15 +104,15 @@ MUTATION_SYSTEM_PROMPT_FILE = PROMPT_FILES[os.path.basename(DATA_FILE)]["mutatio
 MUTATION_USER_PROMPT_FILE = PROMPT_FILES[os.path.basename(DATA_FILE)]["mutation_user"]
 
 # Experiment settings (same as the PushGP and tree-based GP scripts)
-N_RUNS = 30
+N_RUNS = 6
 N_SPLITS = 5
 FINAL_MODEL_SEED = 42
 N_JOBS = 1  # fits run at the same time; see "Parallelism" in main()
 
 # Search settings (population size and generations are the same as the PushGP and
 #   tree-based GP scripts)
-POPULATION_SIZE = 300
-MAX_GENERATIONS = 100
+POPULATION_SIZE = 100
+MAX_GENERATIONS = 20
 PENALTY = 1e6  # error on a case with no valid output (pyshgp's default penalty)
 MUTATION_OPTIONS = [
     "tweak_constants",
