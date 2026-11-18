@@ -64,7 +64,7 @@ text = '''Return the complete mutated program. Check that main calls every helpe
 instruction = '''Change one or more numeric constants (thresholds, weights, or offsets). Do not add, remove, or rename any function, and do not change which features the program uses.'''
 
 [operators.modify_helper]
-instruction = '''Choose one helper and change how it computes its value. Keep main calling it. If its name no longer describes the value, rename it and update the call in main.'''
+instruction = '''Change how the helper `$helper` computes its value. Keep main calling it. If its name no longer describes the value, rename it and update the call in main.'''
 
 [operators.replace_helper]
 instruction = '''Choose one helper, delete it, and write one new helper in its place that computes a different derived feature. In main, replace every call to the deleted helper with a call to the new helper, and adjust main's thresholds or rules to fit the new value.'''
