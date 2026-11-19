@@ -23,4 +23,3 @@ Features:
 - foreign_worker: nominal (str), one of {"yes", "no"}
 
 Write the program.
-{optional_diversity_hints}

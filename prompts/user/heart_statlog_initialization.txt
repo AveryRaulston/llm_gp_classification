@@ -1,0 +1,18 @@
+Class labels: 0, 1
+
+Features:
+- age: continuous (int), range [29, 77]
+- sex: nominal (int), one of {0, 1}
+- chest: nominal (int), one of {1, 2, 3, 4}
+- resting_blood_pressure: continuous (int), range [94, 200]
+- serum_cholestoral: continuous (int), range [126, 564]
+- fasting_blood_sugar: nominal (int), one of {0, 1}
+- resting_electrocardiographic_results: nominal (int), one of {0, 1, 2}
+- maximum_heart_rate_achieved: continuous (int), range [71, 202]
+- exercise_induced_angina: nominal (int), one of {0, 1}
+- oldpeak: continuous (float), range [0.0, 6.2]
+- slope: ordinal (int), ordered 1 < 2 < 3
+- number_of_major_vessels: continuous (int), range [0, 3]
+- thal: nominal (int), one of {3, 6, 7}
+
+Write the program.

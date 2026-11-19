@@ -1,0 +1,23 @@
+Class labels: 0, 1
+
+Features:
+- COMPACTNESS: continuous (int), range [73, 119]
+- CIRCULARITY: continuous (int), range [33, 59]
+- DISTANCE CIRCULARITY: continuous (int), range [40, 112]
+- RADIUS RATIO: continuous (int), range [104, 333]
+- PR.AXIS ASPECT RATIO: continuous (int), range [47, 138]
+- MAX.LENGTH ASPECT RATIO: continuous (int), range [2, 55]
+- SCATTER RATIO: continuous (int), range [112, 265]
+- ELONGATEDNESS: continuous (int), range [26, 61]
+- PR.AXIS RECTANGULARITY: continuous (int), range [17, 29]
+- MAX.LENGTH RECTANGULARITY: continuous (int), range [118, 188]
+- SCALED VARIANCE_MAJOR: continuous (int), range [130, 320]
+- SCALED VARIANCE_MINOR: continuous (int), range [184, 1018]
+- SCALED RADIUS OF GYRATION: continuous (int), range [109, 268]
+- SKEWNESS ABOUT_MAJOR: continuous (int), range [59, 135]
+- SKEWNESS ABOUT_MINOR: continuous (int), range [0, 22]
+- KURTOSIS ABOUT_MAJOR: continuous (int), range [0, 41]
+- KURTOSIS ABOUT_MINOR: continuous (int), range [176, 206]
+- HOLLOWS RATIO: continuous (int), range [181, 211]
+
+Write the program.

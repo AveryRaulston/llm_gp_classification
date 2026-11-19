@@ -1,0 +1,15 @@
+Class labels: 0, 1
+
+Features:
+- V1: continuous (int), range [4, 90]
+- V2: nominal (str), one of {"Female", "Male"}
+- V3: continuous (float), range [0.4, 75.0]
+- V4: continuous (float), range [0.1, 19.7]
+- V5: continuous (int), range [63, 2110]
+- V6: continuous (int), range [10, 2000]
+- V7: continuous (int), range [10, 4929]
+- V8: continuous (float), range [2.7, 9.6]
+- V9: continuous (float), range [0.9, 5.5]
+- V10: continuous (float), range [0.3, 2.8]
+
+Write the program.

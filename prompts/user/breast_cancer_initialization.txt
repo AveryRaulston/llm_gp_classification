@@ -1,0 +1,14 @@
+Class labels: 0, 1
+
+Features:
+- Clump_Thickness: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+- Cell_Size_Uniformity: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+- Cell_Shape_Uniformity: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+- Marginal_Adhesion: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+- Single_Epi_Cell_Size: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+- Bare_Nuclei: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+- Bland_Chromatin: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+- Normal_Nucleoli: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+- Mitoses: ordinal (int), ordered 1 < 2 < 3 < 4 < 5 < 6 < 7 < 8 < 9 < 10
+
+Write the program.

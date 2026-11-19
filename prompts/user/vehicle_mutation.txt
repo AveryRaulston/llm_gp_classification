@@ -1,0 +1,79 @@
+# User prompt for directed mutation. Placeholders use string.Template syntax ($name).
+# No string ends with a newline; join the user-prompt sections with a blank line ("\n\n").
+# make_prompt fills: $program, $macro_f1, $class_0_f1, $class_1_f1, $mutation_instruction.
+# modify_helper and replace_helper name a helper with $helper, which make_prompt fills
+# first with a helper chosen at random from the parent. remove_helper lets the model
+# choose. Nothing else is checked before evaluation (a program that fails to run gets
+# fitness 0).
+
+# ---------------------------------------------------------------------------
+# User-prompt sections, in the order they should be joined.
+# ---------------------------------------------------------------------------
+
+[task]
+text = '''
+Task:
+Class labels: 0, 1
+
+Features:
+- COMPACTNESS: continuous (int), range [73, 119]
+- CIRCULARITY: continuous (int), range [33, 59]
+- DISTANCE CIRCULARITY: continuous (int), range [40, 112]
+- RADIUS RATIO: continuous (int), range [104, 333]
+- PR.AXIS ASPECT RATIO: continuous (int), range [47, 138]
+- MAX.LENGTH ASPECT RATIO: continuous (int), range [2, 55]
+- SCATTER RATIO: continuous (int), range [112, 265]
+- ELONGATEDNESS: continuous (int), range [26, 61]
+- PR.AXIS RECTANGULARITY: continuous (int), range [17, 29]
+- MAX.LENGTH RECTANGULARITY: continuous (int), range [118, 188]
+- SCALED VARIANCE_MAJOR: continuous (int), range [130, 320]
+- SCALED VARIANCE_MINOR: continuous (int), range [184, 1018]
+- SCALED RADIUS OF GYRATION: continuous (int), range [109, 268]
+- SKEWNESS ABOUT_MAJOR: continuous (int), range [59, 135]
+- SKEWNESS ABOUT_MINOR: continuous (int), range [0, 22]
+- KURTOSIS ABOUT_MAJOR: continuous (int), range [0, 41]
+- KURTOSIS ABOUT_MINOR: continuous (int), range [176, 206]
+- HOLLOWS RATIO: continuous (int), range [181, 211]'''
+
+[parent_program]
+text = '''
+Parent program:
+```python
+$program
+```'''
+
+[parent_performance]
+text = '''Parent performance on the training data:
+- macro F1: $macro_f1
+- class 0 F1: $class_0_f1
+- class 1 F1: $class_1_f1'''
+
+[mutation]
+text = '''Mutation: $mutation_instruction'''
+
+[final_line]
+text = '''Return the complete mutated program. Check that main calls every helper the program defines.'''
+
+# ---------------------------------------------------------------------------
+# Mutation operators. Each instruction fills $mutation_instruction.
+# Every instruction says what happens to main and to any old helper, because
+# the model otherwise tends to add a helper without wiring it into main.
+# ---------------------------------------------------------------------------
+
+[operators.tweak_constants]
+instruction = '''Change one or more numeric constants (thresholds, weights, or offsets). Do not add, remove, or rename any function, and do not change which features the program uses.'''
+
+[operators.modify_helper]
+instruction = '''Change how the helper `$helper` computes its value. Keep main calling it. If its name no longer describes the value, rename it and update the call in main.'''
+
+[operators.replace_helper]
+instruction = '''Delete the helper `$helper` and write one new helper in its place that computes a different derived feature. In main, replace every call to `$helper` with a call to the new helper, and adjust main's thresholds or rules to fit the new value.'''
+
+[operators.add_helper]
+instruction = '''Write one new helper that computes a derived feature the program does not compute yet, and change main so the new helper's output affects the decision. Keep every existing helper.'''
+
+[operators.remove_helper]
+instruction = '''Choose the helper that matters least to main's decision. Delete it and every call to it, and change main so it decides the class without it.'''
+
+[operators.modify_main]
+instruction = '''Change how main combines the helper outputs and original features into a decision. Do not add, remove, or change any helper, and keep calling every helper.'''

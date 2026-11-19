@@ -1,0 +1,13 @@
+Class labels: 0, 1
+
+Features:
+- preg: continuous (int), range [0, 17]
+- plas: continuous (int), range [44, 199]
+- pres: continuous (int), range [24, 122]
+- skin: continuous (int), range [7, 99]
+- insu: continuous (int), range [14, 846]
+- mass: continuous (float), range [18.2, 67.1]
+- pedi: continuous (float), range [0.078, 2.42]
+- age: continuous (int), range [21, 81]
+
+Write the program.
