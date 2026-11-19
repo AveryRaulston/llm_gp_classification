@@ -89,31 +89,62 @@ RESULTS_FILE = sys.argv[2]
 #   other algorithms and can be run by run_classification.nu. Paths are relative to
 #   the directory the script is run from
 PROMPT_FILES = {
-        'german_credit.csv': {
-            "initialization_system": "prompts/initialization_system.txt",
-            "initialization_user": "prompts/german_credit_initialization_user.txt",
-            "mutation_system": "prompts/mutation_system.txt",
-            "mutation_user": "prompts/mutation_user.toml",
+        'breast_cancer.csv': {
+            "initialization_system": "../../prompts/system/initialization.txt",
+            "mutation_system": "../../prompts/system/mutation.txt",
+            "initialization_user": "../../prompts/user/breast_cancer_initialization.txt",
+            "mutation_user": "../../prompts/user/breast_cancer_mutation.toml",
+        },
+        'dataset_31_credit-g.csv': {
+            "initialization_system": "../../prompts/system/initialization.txt",
+            "mutation_system": "../../prompts/system/mutation.txt",
+            "initialization_user": "../../prompts/user/dataset_31_credit-g_initialization.txt",
+            "mutation_user": "../../prompts/user/dataset_31_credit-g_mutation.toml",
+        },
+        'dataset_37_diabetes.csv': {
+            "initialization_system": "../../prompts/system/initialization.txt",
+            "mutation_system": "../../prompts/system/mutation.txt",
+            "initialization_user": "../../prompts/user/dataset_37_diabetes_initialization.txt",
+            "mutation_user": "../../prompts/user/dataset_37_diabetes_mutation.toml",
+        },
+        'dataset_53_heart-statlog.csv': {
+            "initialization_system": "../../prompts/system/initialization.txt",
+            "mutation_system": "../../prompts/system/mutation.txt",
+            "initialization_user": "../../prompts/user/dataset_53_heart-statlog_initialization.txt",
+            "mutation_user": "../../prompts/user/dataset_53_heart-statlog_mutation.toml",
+        },
+        'liver.csv': {
+            "initialization_system": "../../prompts/system/initialization.txt",
+            "mutation_system": "../../prompts/system/mutation.txt",
+            "initialization_user": "../../prompts/user/liver_initialization.txt",
+            "mutation_user": "../../prompts/user/liver_mutation.toml",
+        },
+        'vehicle.csv': {
+            "initialization_system": "../../prompts/system/initialization.txt",
+            "mutation_system": "../../prompts/system/mutation.txt",
+            "initialization_user": "../../prompts/user/vehicle_initialization.txt",
+            "mutation_user": "../../prompts/user/vehicle_mutation.toml",
         },
         }
 
 if os.path.basename(DATA_FILE) not in PROMPT_FILES:
     sys.exit(f"{os.path.basename(DATA_FILE)}: no entry in PROMPT_FILES")
+
 INITIALIZATION_SYSTEM_PROMPT_FILE = PROMPT_FILES[os.path.basename(DATA_FILE)]["initialization_system"]
 INITIALIZATION_USER_PROMPT_FILE = PROMPT_FILES[os.path.basename(DATA_FILE)]["initialization_user"]
 MUTATION_SYSTEM_PROMPT_FILE = PROMPT_FILES[os.path.basename(DATA_FILE)]["mutation_system"]
 MUTATION_USER_PROMPT_FILE = PROMPT_FILES[os.path.basename(DATA_FILE)]["mutation_user"]
 
 # Experiment settings (same as the PushGP and tree-based GP scripts)
-N_RUNS = 6
-N_SPLITS = 5
+N_RUNS = 3
+N_SPLITS = 2
 FINAL_MODEL_SEED = 42
 N_JOBS = 1  # fits run at the same time; see "Parallelism" in main()
 
-# Search settings (population size and generations are the same as the PushGP and
-#   tree-based GP scripts)
+# Search settings 
 POPULATION_SIZE = 100
-MAX_GENERATIONS = 20
+MAX_GENERATIONS = 15
+
 PENALTY = 1e6  # error on a case with no valid output (pyshgp's default penalty)
 MUTATION_OPTIONS = [
     "tweak_constants",
@@ -379,6 +410,7 @@ async def fit_llm_gp(records: list[dict], Y: np.ndarray, seed: int):
     best = None
     generation = 0
     while True:
+        print(f"generation: {generation}")
         generation += 1
         evaluation_start = time.perf_counter()
         evaluate_population(population, records, Y)
