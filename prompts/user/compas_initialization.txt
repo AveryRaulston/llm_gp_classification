@@ -1,0 +1,18 @@
+Class labels: 0, 1
+
+Features:
+- sex: nominal (int), one of {0, 1}
+- age: continuous (int), range [18, 80]
+- juv_fel_count: continuous (int), range [0, 10]
+- juv_misd_count: continuous (int), range [0, 13]
+- juv_other_count: continuous (int), range [0, 7]
+- priors_count: continuous (int), range [0, 38]
+- age_cat_25-45: nominal (int), one of {0, 1}
+- age_cat_Greaterthan45: nominal (int), one of {0, 1}
+- age_cat_Lessthan25: nominal (int), one of {0, 1}
+- race_African-American: nominal (int), one of {0, 1}
+- race_Caucasian: nominal (int), one of {0, 1}
+- c_charge_degree_F: nominal (int), one of {0, 1}
+- c_charge_degree_M: nominal (int), one of {0, 1}
+
+Write the program.

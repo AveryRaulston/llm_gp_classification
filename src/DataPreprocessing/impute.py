@@ -130,6 +130,21 @@ IMPUTATION_STRATEGIES = {
         "KURTOSIS ABOUT_MINOR": "median",
         "HOLLOWS RATIO": "median",
     },
+    "compas.csv": {
+        "sex": "most_frequent",
+        "age": "median",
+        "juv_fel_count": "median",
+        "juv_misd_count": "median",
+        "juv_other_count": "median",
+        "priors_count": "median",
+        "age_cat_25-45": "most_frequent",
+        "age_cat_Greaterthan45": "most_frequent",
+        "age_cat_Lessthan25": "most_frequent",
+        "race_African-American": "most_frequent",
+        "race_Caucasian": "most_frequent",
+        "c_charge_degree_F": "most_frequent",
+        "c_charge_degree_M": "most_frequent",
+    },
 }
 
 

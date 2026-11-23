@@ -7,7 +7,7 @@ let DATA_DIR = '../../datasets/Holding/Classification/'
 # record of base file name to original column name for class labels
 let CURRENT_LABEL = {
   breast_cancer.csv: 'Class',
-  compas.csv: ''
+  compas.csv: 'two_year_recid',
   dataset_31_credit-g.csv: 'class',
   dataset_37_diabetes.csv: 'class',
   dataset_53_heart-statlog.csv: 'class',
