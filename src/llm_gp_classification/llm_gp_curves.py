@@ -165,7 +165,7 @@ N_JOBS = 1  # fits run at the same time; see "Parallelism" in main()
 
 # Search settings (the LLM-enhanced GP runs' values)
 POPULATION_SIZE = 100
-MAX_GENERATIONS = 15
+MAX_GENERATIONS = 50
 PENALTY = 1e6  # error on a case with no valid output (pyshgp's default penalty)
 MUTATION_OPTIONS = [
     "tweak_constants",
