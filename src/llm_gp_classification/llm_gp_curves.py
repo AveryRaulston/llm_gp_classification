@@ -128,11 +128,11 @@ PROMPT_FILES = {
             "initialization_user": "../../prompts/user/breast_cancer_initialization.txt",
             "mutation_user": "../../prompts/user/breast_cancer_mutation.toml",
         },
-        'dataset_31_credit-g.csv': {
+        'compas.csv': {
             "initialization_system": "../../prompts/system/initialization.txt",
             "mutation_system": "../../prompts/system/mutation.txt",
-            "initialization_user": "../../prompts/user/dataset_31_credit-g_initialization.txt",
-            "mutation_user": "../../prompts/user/dataset_31_credit-g_mutation.toml",
+            "initialization_user": "../../prompts/user/compas_initialization.txt",
+            "mutation_user": "../../prompts/user/compas_mutation.toml",
         },
         'dataset_37_diabetes.csv': {
             "initialization_system": "../../prompts/system/initialization.txt",
