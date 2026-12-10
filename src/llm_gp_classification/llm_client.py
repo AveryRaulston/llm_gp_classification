@@ -7,7 +7,7 @@ from pathlib import Path
 
 from openai import AsyncOpenAI
 
-BASE_URL = "http://192.168.68.61:8000/v1"
+BASE_URL = "http://localhost:8000/v1"
 API_KEY = "EMPTY"  # vLLM ignores it unless the server was started with --api-key
 
 # Sampling presets from the Qwen3-8B-AWQ model card. top_k and min_p are not

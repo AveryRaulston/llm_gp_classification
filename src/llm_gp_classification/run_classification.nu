@@ -16,7 +16,7 @@
 
 const DATA_DIR = '../../datasets/Final/Classification/'
 const RESULTS_DIR = '../../results/Classification/'
-const NON_ALGORITHM_SCRIPTS = ["llm_client.py", "estimate_llm_curves.py"]
+const NON_ALGORITHM_SCRIPTS = ["llm_client.py", "estimate_llm_gp_curves.py"]
 
 def main [] {
   if not ($RESULTS_DIR | path exists) {
