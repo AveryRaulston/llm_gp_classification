@@ -63,6 +63,17 @@
 #           cross validation fits, the final fit's cost, the totals over all fits and
 #           the whole script's wall time
 #        The results file is written only after every run has finished
+#        Per-generation training record: in every generation of every fit (cross
+#           validation and final), after the population is evaluated, it records the
+#           training macro F1 and accuracy of the individual with the highest training
+#           macro F1 (ties go to the one earlier in the population). A training case
+#           with no valid output counts as wrong, as in the macro F1 already stored on
+#           each individual and shown in the mutation prompt. This individual is not
+#           necessarily the one the fit keeps, which has the lowest total error. Only
+#           training cases are used, so the search and the test predictions are
+#           unchanged. The results file gets the mean over the cross validation fits
+#           for each generation (with how many fits reached it, since a fit can stop
+#           early) and every fit's rows
 
 import pandas as pd
 import numpy as np
@@ -389,13 +400,14 @@ async def mutate_group(parents: Population, client: LLMClient) -> Population:
 
 
 # Purpose: Evolves a program and returns the best one seen in any generation, the
-#          fit's cost and the LLM's model name
+#          fit's cost, the LLM's model name and the per-generation training record
 # Note:    Same scheme as the PushGP and tree-based GP scripts: the whole population
 #          is replaced by children every generation, and the run stops early if a
 #          program gets every training case right
 async def fit_llm_gp(records: list[dict], Y: np.ndarray, seed: int):
     start = time.perf_counter()
     evaluation_seconds = 0.0
+    history = []
     random.seed(seed)
     client = MeteredLLMClient()
     with open(INITIALIZATION_SYSTEM_PROMPT_FILE, "r") as f:
@@ -415,6 +427,15 @@ async def fit_llm_gp(records: list[dict], Y: np.ndarray, seed: int):
         evaluation_start = time.perf_counter()
         evaluate_population(population, records, Y)
         evaluation_seconds += time.perf_counter() - evaluation_start
+
+        # Per-generation training record (see the header): errors are 0 if correct,
+        #   1 if wrong and PENALTY with no valid output, so accuracy counts only 0s
+        top_f1 = max(population, key=lambda i: i["fitness"])
+        history.append({
+            "generation": generation,
+            "train_macro_f1": top_f1["fitness"],
+            "train_accuracy": float((top_f1["errors"] == 0).mean()),
+        })
 
         best_this_generation = min(population, key=lambda i: i["total_error"])
         if best is None or best_this_generation["total_error"] < best["total_error"]:
@@ -439,24 +460,24 @@ async def fit_llm_gp(records: list[dict], Y: np.ndarray, seed: int):
         "llm_seconds": client.seconds,
         "evaluation_seconds": evaluation_seconds,
     }
-    return best, cost, client.model
+    return best, cost, client.model, history
 
 
 # Purpose: One cross validation fit, run in a worker process
 def cross_validation_fit(train_records, Y_train, test_records, majority, seed):
-    best, cost, _ = asyncio.run(fit_llm_gp(train_records, Y_train, seed))
+    best, cost, _, history = asyncio.run(fit_llm_gp(train_records, Y_train, seed))
     outputs = run_program(best["genome"], test_records)
     missing = sum(output is None for output in outputs)
     predictions = np.array([output if output is not None else majority for output in outputs])
-    return predictions, missing, cost
+    return predictions, missing, cost, history
 
 
 # Purpose: The final fit on all of the data, run in a worker process
 def final_fit(records, Y, seed):
-    best, cost, model = asyncio.run(fit_llm_gp(records, Y, seed))
+    best, cost, model, history = asyncio.run(fit_llm_gp(records, Y, seed))
     wrong = int((best["errors"] == 1).sum())
     missing = int((best["errors"] == PENALTY).sum())
-    return best["genome"], wrong, missing, cost, model
+    return best["genome"], wrong, missing, cost, model, history
 
 
 def main() -> None:
@@ -526,14 +547,16 @@ def main() -> None:
     # Evaluation: N_RUNS repetitions of the cross validation
     runs = []
     costs = []
+    histories = []
     for run in range(N_RUNS):
         predictions = np.zeros(len(Y), dtype=int)
         missing = 0
         for fold, (train_index, test_index) in enumerate(folds):
-            fold_predictions, fold_missing, fold_cost = cv_futures[(run, fold)].result()
+            fold_predictions, fold_missing, fold_cost, fold_history = cv_futures[(run, fold)].result()
             predictions[test_index] = fold_predictions
             missing += fold_missing
             costs.append(fold_cost)
+            histories.append(pd.DataFrame(fold_history).assign(run=run, fold=fold))
 
         predicted_labels = np.where(predictions == 1, classes[1], classes[0])
         runs.append({
@@ -552,7 +575,17 @@ def main() -> None:
     classification = classification_report(Y, runs[median_run]["predictions"])
 
     # Interpretability (final model fit on all of the data)
-    program, final_wrong, final_missing, final_cost, model = final_future.result()
+    program, final_wrong, final_missing, final_cost, model, final_history = final_future.result()
+
+    # Per-generation training record: the mean over the cross validation fits that
+    #   reached each generation, and every fit's rows (the final fit's as run "final")
+    generations = pd.concat(histories, ignore_index=True)
+    mean_over_fits = generations.groupby("generation")[["train_macro_f1", "train_accuracy"]].mean()
+    mean_over_fits.insert(0, "fits", generations.groupby("generation").size())
+    every_fit = pd.concat(
+        [generations, pd.DataFrame(final_history).assign(run="final", fold="all")],
+        ignore_index=True,
+    )[["run", "fold", "generation", "train_macro_f1", "train_accuracy"]]
 
     # Costs
     costs = pd.DataFrame(costs)
@@ -599,6 +632,17 @@ def main() -> None:
         f.write("\n")
         f.write("Final Program Training Errors: ")
         f.write(f"{final_wrong} wrong and {final_missing} with no valid output, of {len(Y)}")
+        f.write("\n")
+        f.write("Per Generation Training Record (individual with the highest training "
+                "macro F1; no valid output counted as wrong): ")
+        f.write("\n")
+        f.write("Mean Over Cross Validation Fits: ")
+        f.write("\n")
+        f.write(mean_over_fits.to_string(float_format="{:.4f}".format))
+        f.write("\n")
+        f.write("Every Fit (run final is the final fit on all data): ")
+        f.write("\n")
+        f.write(every_fit.to_string(index=False, float_format="{:.4f}".format))
         f.write("\n")
         f.write(f"Cost Per Cross Validation Fit ({N_JOBS} fits at a time): ")
         f.write("\n")
