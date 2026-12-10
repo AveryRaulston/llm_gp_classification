@@ -52,7 +52,7 @@
 #           but N_JOBS defaults to 1 because the LLM server, not the CPU, limits the
 #           speed. The full reasoning is in the "Parallelism" comment in main()
 #        Costs: for every fit, its wall time, the number of generations it ran (fewer
-#           than MAX_GENERATIONS if a program got every training case right), the
+#           than MAX_GENERATIONS if it stopped early; see "Stopping"), the
 #           number of programs it evaluated (POPULATION_SIZE per generation), its LLM
 #           calls (failed ones included, and counted separately), the prompt and
 #           completion tokens of the successful calls (completion tokens include
@@ -77,9 +77,18 @@
 #           in the mutation prompt, which count those cases as wrong
 #           The test cases are used only for this record, never for selection or the
 #           mutation prompts, so the search is the same as in llm_gp.py
-#           A fold that stops early (a program gets every training case right) has no
-#           rows after that generation, so the mean over folds lists how many folds
-#           each generation's mean is over
+#           A fold that stops early has no rows after that generation, so the mean
+#           over folds lists how many folds each generation's mean is over
+#        Stopping: a fit stops at the first of
+#           - "perfect": a program gets every training case right
+#           - "max_generations": MAX_GENERATIONS generations
+#           - "plateau": from generation 2 on, the highest train_macro_f1 recorded in
+#             any generation so far rises by less than MIN_F1_IMPROVEMENT over the
+#             highest before this generation (a generation whose best is lower than
+#             an earlier one's counts as no rise). One such generation is enough
+#           train_macro_f1 is the per-generation record's (see above), so the rule
+#           can also be applied afterwards to a run's recorded rows. Which rule
+#           stopped each fit is reported as stopped_by in the cost table
 #           The program a fit returns is the best seen in ANY generation, so the cross
 #           validation result can differ from the last generation's row
 #        Differences from llm_gp.py: N_RUNS = 1 (one 5-fold cross validation), no final
@@ -166,6 +175,7 @@ N_JOBS = 1  # fits run at the same time; see "Parallelism" in main()
 # Search settings (the LLM-enhanced GP runs' values)
 POPULATION_SIZE = 100
 MAX_GENERATIONS = 50
+MIN_F1_IMPROVEMENT = 0.01  # stop when the best train_macro_f1 so far rises by less (see header)
 PENALTY = 1e6  # error on a case with no valid output (pyshgp's default penalty)
 MUTATION_OPTIONS = [
     "tweak_constants",
@@ -420,14 +430,17 @@ def generation_record(generation: int, population: Population, best: Individual,
 #          fit's cost, the LLM's model name and the per-generation record
 # Note:    Same scheme as the PushGP and tree-based GP scripts: the whole population
 #          is replaced by children every generation, and the run stops early if a
-#          program gets every training case right. The test cases are only used for
-#          the per-generation record
+#          program gets every training case right. It also stops when the training
+#          macro F1 plateaus (see "Stopping" in the header). The test cases are only
+#          used for the per-generation record
 async def fit_llm_gp(records: list[dict], Y: np.ndarray, seed: int,
                      test_records: list[dict], Y_test: np.ndarray, majority: int):
     start = time.perf_counter()
     evaluation_seconds = 0.0
     test_evaluation_seconds = 0.0
     history = []
+    best_train_macro_f1 = None  # highest train_macro_f1 recorded before this generation
+    stopped_by = "max_generations"
     random.seed(seed)
     client = MeteredLLMClient()
     with open(INITIALIZATION_SYSTEM_PROMPT_FILE, "r") as f:
@@ -457,9 +470,22 @@ async def fit_llm_gp(records: list[dict], Y: np.ndarray, seed: int,
         if best is None or best_this_generation["total_error"] < best["total_error"]:
             best = best_this_generation
             if best["total_error"] == 0:
+                stopped_by = "perfect"
                 break
         if generation >= MAX_GENERATIONS:
+            stopped_by = "max_generations"
             break
+
+        # Plateau: the highest train_macro_f1 so far rose by less than
+        #   MIN_F1_IMPROVEMENT this generation (a drop counts as no rise)
+        train_macro_f1 = history[-1]["train_macro_f1"]
+        if best_train_macro_f1 is not None:
+            rise = max(train_macro_f1 - best_train_macro_f1, 0.0)
+            if rise < MIN_F1_IMPROVEMENT:
+                stopped_by = "plateau"
+                break
+        best_train_macro_f1 = (train_macro_f1 if best_train_macro_f1 is None
+                               else max(best_train_macro_f1, train_macro_f1))
 
         parents = parent_selection(population)
         population = await mutate_group(parents, client)
@@ -476,6 +502,7 @@ async def fit_llm_gp(records: list[dict], Y: np.ndarray, seed: int,
         "llm_seconds": client.seconds,
         "evaluation_seconds": evaluation_seconds,
         "test_evaluation_seconds": test_evaluation_seconds,
+        "stopped_by": stopped_by,
     }
     return best, cost, client.model, history
 
@@ -582,11 +609,12 @@ def main() -> None:
 
     # Costs
     costs = pd.DataFrame(costs)
-    total_costs = costs.drop(columns="fold").sum()
+    total_costs = costs.drop(columns=["fold", "stopped_by"]).sum()
 
     settings = (
         f"model {model}, runs {N_RUNS}, folds {N_SPLITS}, population {POPULATION_SIZE}, "
-        f"generations {MAX_GENERATIONS}, selection lexicase (as in pyshgp 0.1.8), "
+        f"generations {MAX_GENERATIONS} (or until the best train_macro_f1 so far rises by "
+        f"less than {MIN_F1_IMPROVEMENT} in a generation), selection lexicase (as in pyshgp 0.1.8), "
         f"variation one LLM mutation per child, mutation options {MUTATION_OPTIONS}, "
         f"penalty {PENALTY}, fold seeds run * {N_SPLITS} + fold "
         f"(the seeds do not control the LLM's sampling), no final fit"
@@ -644,4 +672,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
